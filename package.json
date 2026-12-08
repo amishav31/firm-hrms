@@ -1,0 +1,4 @@
+{"name":"firm-hrms","version":"1.0.0","main":"main.js","scripts":{"server":"node server.js","desktop":"electron .","dist":"electron-builder"},
+"dependencies":{"express":"^4.19.2","better-sqlite3":"^11.3.0","bcryptjs":"^2.4.3","jsonwebtoken":"^9.0.2"},
+"devDependencies":{"electron":"^31.0.0","electron-builder":"^24.13.3"},
+"build":{"appId":"com.firm.hrms","productName":"Firm HRMS","files":["main.js"],"win":{"target":"nsis"},"mac":{"target":"dmg"},"linux":{"target":"AppImage"}}}

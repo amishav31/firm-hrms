@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+*.db
+photos/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+*.exe
+*.dmg
+*.AppImage
