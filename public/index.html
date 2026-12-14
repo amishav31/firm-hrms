@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Firm HRMS</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orion HRMS</title>
 <style>body{font:14px system-ui,sans-serif;margin:0;background:#f6f7f9;color:#1b1f24}main{max-width:900px;margin:auto;padding:16px}
 .c{background:#fff;border:1px solid #e3e6eb;border-radius:10px;padding:14px;margin-bottom:14px}h2{margin:0 0 10px;font-size:16px}
 input,select,button{font:inherit;padding:8px 10px;border:1px solid #ccd;border-radius:6px}button{background:#2f5bea;color:#fff;border:0;cursor:pointer}
@@ -10,7 +10,7 @@ async function api(p,o){o=o||{};var h={'Content-Type':'application/json'};if(T)h
  var r=await fetch('/api/'+p,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined});
  var d=await r.json().catch(function(){return{}});if(r.status==401&&T){out();throw 0}if(!r.ok)throw d.error||'Error';return d}
 function out(){delete localStorage.t;localStorage.removeItem('u');T=null;U=null;login()}
-function login(){$('#a').innerHTML='<div class="c"><h2>Firm HRMS login</h2><div class="r"><input id="e" placeholder="Email"><input id="p" type="password" placeholder="Password"><button onclick="doLogin()">Login</button></div><div id="m"></div></div>'}
+function login(){$('#a').innerHTML='<div class="c"><h2>Orion HRMS login</h2><div class="r"><input id="e" placeholder="Email"><input id="p" type="password" placeholder="Password"><button onclick="doLogin()">Login</button></div><div id="m"></div></div>'}
 async function doLogin(){try{var d=await api('login',{method:'POST',body:{email:$('#e').value,password:$('#p').value}});T=d.token;localStorage.t=T;U=d;localStorage.u=JSON.stringify(d);home()}catch(e){$('#m').textContent=e}}
 function pos(){return new Promise(function(ok,no){if(!navigator.geolocation)return no('GPS not supported');navigator.geolocation.getCurrentPosition(function(p){ok(p.coords)},function(){no('Enable location access to mark attendance')},{enableHighAccuracy:true,timeout:15000})})}
 async function punch(t){try{$('#s').textContent='Getting location...';var c=await pos();var r=await api('punch',{method:'POST',body:{type:t,lat:c.latitude,lng:c.longitude}});$('#s').textContent='Punched '+t+' ('+r.mode+')';hist()}catch(e){$('#s').textContent=e}}
