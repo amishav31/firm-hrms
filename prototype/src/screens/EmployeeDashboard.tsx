@@ -20,7 +20,7 @@ import { ChangePasswordForm } from '../components/ChangePasswordForm'
 
 export function EmployeeDashboard() {
   const { user, logout } = useAuth()
-  const token = user!.token
+  const token = user?.token ?? ''
   const [tab, setTab] = useState<EmployeeTab>('Home')
   const [punches, setPunches] = useState<Punch[]>([])
   const [balance, setBalance] = useState<LeaveBalance | null>(null)
@@ -47,6 +47,7 @@ export function EmployeeDashboard() {
   })
 
   const load = useCallback(async () => {
+    if (!token) return
     setError('')
     try {
       const [mine, bal, lv] = await Promise.all([
@@ -147,10 +148,12 @@ export function EmployeeDashboard() {
       })
     : []
 
+  if (!user) return null
+
   return (
     <Shell
       role="employee"
-      name={user!.name}
+      name={user.name}
       active={tab}
       onNavigate={(t) => setTab(t as EmployeeTab)}
       onLogout={logout}
@@ -193,7 +196,7 @@ export function EmployeeDashboard() {
                 <div className="topbar">
                   <div className="greeting">
                     <div className="eyebrow">{dayLabel}</div>
-                    <h1>Hello, {user!.name.split(' ')[0]}.</h1>
+                    <h1>Hello, {user.name.split(' ')[0]}.</h1>
                     <p>
                       {loading
                         ? 'Loading your desk…'

@@ -27,7 +27,7 @@ type TimelineItem = { time: string; title: string; desc: string; tone: 'teal' | 
 
 export function AdminDashboard() {
   const { user, logout } = useAuth()
-  const token = user!.token
+  const token = user?.token ?? ''
   const [tab, setTab] = useState<AdminTab>('Overview')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -46,6 +46,7 @@ export function AdminDashboard() {
   })
 
   const load = useCallback(async () => {
+    if (!token) return
     setError('')
     try {
       const [emps, p, lv, rep] = await Promise.all([
@@ -119,10 +120,12 @@ export function AdminDashboard() {
     }
   }
 
+  if (!user) return null
+
   return (
     <Shell
       role="admin"
-      name={user!.name}
+      name={user.name}
       active={tab}
       onNavigate={(t) => setTab(t as AdminTab)}
       onLogout={logout}
@@ -160,7 +163,7 @@ export function AdminDashboard() {
       <motion.div className="topbar" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
         <div className="greeting">
           <div className="eyebrow">{dayLabel}</div>
-          <h1>Good day, {user!.name.split(' ')[0]}.</h1>
+          <h1>Good day, {user.name.split(' ')[0]}.</h1>
           <p>
             {loading
               ? 'Loading live workplace data…'

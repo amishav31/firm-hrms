@@ -33,7 +33,23 @@ function Gate() {
     )
   }
 
-  const key = !user ? 'login' : user.role === 'admin' ? 'admin' : 'employee'
+  // Avoid exit animations that keep dashboards mounted after logout (user! crashes → black screen)
+  if (!user) {
+    return (
+      <div className="app-root">
+        <motion.div
+          key="login"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <Login />
+        </motion.div>
+      </div>
+    )
+  }
+
+  const key = user.role === 'admin' ? 'admin' : 'employee'
 
   return (
     <div className="app-root">
@@ -45,9 +61,7 @@ function Gate() {
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
         >
-          {!user && <Login />}
-          {user?.role === 'admin' && <AdminDashboard />}
-          {user?.role === 'employee' && <EmployeeDashboard />}
+          {user.role === 'admin' ? <AdminDashboard /> : <EmployeeDashboard />}
         </motion.div>
       </AnimatePresence>
     </div>
