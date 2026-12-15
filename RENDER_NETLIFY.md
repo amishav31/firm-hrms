@@ -47,7 +47,7 @@ If `npm ci` fails because `package-lock.json` is missing on GitHub, push the loc
 | `NODE_ENV` | Yes | `production` |
 | `JWT_SECRET` | Yes | ≥64 random chars |
 | `DATABASE_URL` | Yes | from Render Postgres |
-| `CORS_ORIGIN` | Yes | your Netlify URL(s), comma-separated |
+| `CORS_ORIGIN` | Yes | exact Netlify URL(s), comma-separated, e.g. `https://orionhrms.netlify.app` (no trailing slash) |
 | `S3_BUCKET` | Yes | private bucket name |
 | `AWS_REGION` | Yes | e.g. `ap-south-1` |
 | `AWS_ACCESS_KEY_ID` | Yes | IAM user |

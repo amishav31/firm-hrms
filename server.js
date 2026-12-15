@@ -71,13 +71,23 @@ async function main() {
   const app = express()
   app.set('trust proxy', 1)
 
-  if (config.corsOrigin.length) {
+  // Netlify (or other) frontend on a different origin needs CORS + cross-origin resource policy
+  const corsOrigins = config.corsOrigin.length
+    ? config.corsOrigin
+    : config.isProduction
+      ? []
+      : true
+  if (corsOrigins === true || (Array.isArray(corsOrigins) && corsOrigins.length)) {
     app.use(
       cors({
-        origin: config.corsOrigin,
+        origin: corsOrigins,
         credentials: true,
+        methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'Authorization'],
       }),
     )
+  } else {
+    log.warn('CORS_ORIGIN unset in production — browser logins from Netlify will fail')
   }
 
   app.use(
@@ -99,6 +109,8 @@ async function main() {
         },
       },
       crossOriginEmbedderPolicy: false,
+      // Required when SPA is on Netlify and API on Render
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
       referrerPolicy: { policy: 'no-referrer' },
     }),
   )
