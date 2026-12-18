@@ -424,6 +424,35 @@ export const api = {
   },
 }
 
+/** City/state-only labels are not useful for attendance verification. */
+export function isVaguePlaceLabel(label?: string | null) {
+  if (!label) return true
+  const parts = String(label)
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean)
+  const weak = /^(gomti nagar|lucknow|uttar pradesh|india|nearby area)$/i
+  return parts.length > 0 && parts.every((p) => weak.test(p))
+}
+
+/** Phone-side reverse geocode (Photon). Used when the API only returns a city name. */
+export async function reverseGeoOnDevice(lat: number, lng: number): Promise<string | null> {
+  try {
+    const r = await fetch(`https://photon.komoot.io/reverse?lat=${encodeURIComponent(String(lat))}&lon=${encodeURIComponent(String(lng))}`)
+    if (!r.ok) return null
+    const j = (await r.json()) as {
+      features?: { properties?: Record<string, string | undefined> }[]
+    }
+    const p = j.features?.[0]?.properties
+    if (!p) return null
+    const parts = [p.name, p.street || p.housenumber, p.district || p.suburb || p.neighbourhood, p.city]
+    const label = [...new Set(parts.filter(Boolean))].slice(0, 3).join(', ')
+    return label && !isVaguePlaceLabel(label) ? label : null
+  } catch {
+    return null
+  }
+}
+
 export function todayISO(tz = 'Asia/Kolkata') {
   return new Date().toLocaleDateString('en-CA', { timeZone: tz })
 }

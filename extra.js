@@ -110,41 +110,64 @@ module.exports = function (app, db, auth, today, dist, OFF, opts) {
     if (!Number.isFinite(lat) || !Number.isFinite(lng))
       return res.status(400).json({ error: 'lat and lng required' })
     const join = (parts) => [...new Set(parts.filter(Boolean))].slice(0, 3).join(', ')
-    const isVague = (s) =>
-      !s ||
-      /^(gomti nagar|lucknow|uttar pradesh|india)(,|$)/i.test(s.trim()) ||
-      (s.split(',').length <= 2 && /gomti nagar/i.test(s))
+    const isVague = (s) => {
+      if (!s) return true
+      const parts = String(s)
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean)
+      const weak = /^(gomti nagar|lucknow|uttar pradesh|india|nearby area)$/i
+      return parts.length > 0 && parts.every((p) => weak.test(p))
+    }
+    async function fetchJson(url, headers) {
+      const ctrl = new AbortController()
+      const timer = setTimeout(() => ctrl.abort(), 6500)
+      try {
+        const r = await fetch(url, {
+          signal: ctrl.signal,
+          headers: headers || { 'User-Agent': 'orion-hrms/1.0 (attendance)' },
+        })
+        if (!r.ok) throw new Error('fetch failed')
+        return await r.json()
+      } finally {
+        clearTimeout(timer)
+      }
+    }
     async function fromPhoton() {
-      const r = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}`)
-      if (!r.ok) throw new Error('photon failed')
-      const j = await r.json()
+      const j = await fetchJson(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}`)
       const p = j.features && j.features[0] && j.features[0].properties
       if (!p) throw new Error('photon empty')
-      const label = join([p.name, p.street || p.housenumber, p.district || p.suburb || p.neighbourhood || p.city])
-      if (!label || (isVague(label) && !p.name && !p.street)) throw new Error('photon too vague')
+      const label = join([
+        p.name,
+        p.street || p.housenumber,
+        p.district || p.suburb || p.neighbourhood,
+        p.city,
+      ])
+      if (!label || isVague(label)) throw new Error('photon too vague')
       return { label, display: label }
     }
     async function fromNominatim() {
-      const r = await fetch(
+      const j = await fetchJson(
         `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&zoom=18&addressdetails=1`,
-        { headers: { 'User-Agent': 'orion-hrms/1.0 (attendance)' } },
+        { 'User-Agent': 'orion-hrms/1.0 (attendance)' },
       )
-      if (!r.ok) throw new Error('nominatim failed')
-      const j = await r.json()
       const a = j.address || {}
       const street = [a.house_number, a.road || a.pedestrian || a.footway].filter(Boolean).join(' ').trim()
       const micro = a.amenity || a.building || a.office || a.shop || a.leisure || a.name
       const label = join([micro || j.name, street, a.neighbourhood || a.suburb, a.city || a.town])
-      if (!label || (isVague(label) && !street && !micro)) throw new Error('nominatim too vague')
+      if (!label || isVague(label)) throw new Error('nominatim too vague')
       return { label, display: j.display_name || label }
     }
     async function fromBigData() {
-      const r = await fetch(
+      const j = await fetchJson(
         `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`,
       )
-      if (!r.ok) throw new Error('bigdatacloud failed')
-      const j = await r.json()
-      const label = join([j.locality, j.city, j.principalSubdivision]) || 'Nearby area'
+      const informative = (j.localityInfo && j.localityInfo.informative) || []
+      const admin = (j.localityInfo && j.localityInfo.administrative) || []
+      const area =
+        informative.find((x) => x && x.name && !/^\d+$/.test(x.name) && !/asia|time zone|railway|council/i.test(x.name))
+          ?.name || admin.find((x) => x && x.adminLevel >= 8)?.name
+      const label = join([area, j.locality !== j.city ? j.locality : null, j.city]) || 'Nearby area'
       return { label, display: label }
     }
     try {

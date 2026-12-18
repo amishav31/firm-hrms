@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { api, getGeo, openCameraStream, videoFrameToSelfieJpeg } from '../lib/api'
+import {
+  api,
+  getGeo,
+  isVaguePlaceLabel,
+  openCameraStream,
+  reverseGeoOnDevice,
+  videoFrameToSelfieJpeg,
+} from '../lib/api'
 
 type GeoState =
   | { status: 'loading'; lat?: number; lng?: number; acc?: number }
@@ -135,7 +142,7 @@ export function PunchCaptureModal({
     })
       .then(async (g) => {
         if (gen !== geoGenRef.current) return
-        // Always reverse-geocode coords so we get landmark/street, not a cached city label
+        // Prefer street / locality, not city-only labels like "Lucknow, Uttar Pradesh"
         let label = g.label
         if (token) {
           try {
@@ -145,6 +152,11 @@ export function PunchCaptureModal({
           } catch {
             // keep existing / coords-only if reverse geocode fails
           }
+        }
+        if (isVaguePlaceLabel(label)) {
+          const local = await reverseGeoOnDevice(g.lat, g.lng)
+          if (gen !== geoGenRef.current) return
+          if (local) label = local
         }
         if (gen !== geoGenRef.current) return
         setGeo({
@@ -259,9 +271,9 @@ export function PunchCaptureModal({
           )}
           {geo.status === 'ready' && (
             <span className="pill pill-ok" title={`${geo.lat.toFixed(5)}, ${geo.lng.toFixed(5)}`}>
-              {geo.label
+              {geo.label && !isVaguePlaceLabel(geo.label)
                 ? `${geo.label} · ±${Math.round(geo.acc)}m`
-                : `Nearby ±${Math.round(geo.acc)}m · ${geo.lat.toFixed(5)}, ${geo.lng.toFixed(5)}`}
+                : `${geo.lat.toFixed(5)}, ${geo.lng.toFixed(5)} · ±${Math.round(geo.acc)}m`}
             </span>
           )}
           {geo.status === 'error' && (

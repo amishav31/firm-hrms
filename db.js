@@ -13,18 +13,29 @@ function toPg(sql) {
   return sql.replace(/\?/g, () => `$${++i}`)
 }
 
+function resolveSsl(databaseUrl) {
+  const flag = String(process.env.PGSSL || '').toLowerCase()
+  if (flag === 'disable' || flag === 'false') return false
+  if (flag === 'require' || flag === 'true' || flag === '1') {
+    return { rejectUnauthorized: false }
+  }
+  if (String(process.env.NODE_ENV || '').toLowerCase() === 'production') {
+    return { rejectUnauthorized: false }
+  }
+  // Render (and similar) external URLs require TLS even from local migrate scripts
+  if (/render\.com|sslmode=require/i.test(databaseUrl || '')) {
+    return { rejectUnauthorized: false }
+  }
+  return undefined
+}
+
 function createPool(databaseUrl) {
   if (!databaseUrl) {
     throw new Error('FATAL: DATABASE_URL is required')
   }
   pool = new Pool({
     connectionString: databaseUrl,
-    ssl:
-      process.env.PGSSL === 'disable'
-        ? false
-        : process.env.NODE_ENV === 'production'
-          ? { rejectUnauthorized: false }
-          : undefined,
+    ssl: resolveSsl(databaseUrl),
     max: +(process.env.PG_POOL_MAX || 10),
   })
   pool.on('error', (err) => {

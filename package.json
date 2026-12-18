@@ -12,6 +12,7 @@
     "dist": "electron-builder",
     "build:web": "npm run build --prefix prototype",
     "migrate:sqlite": "node scripts/migrate-sqlite-to-postgres.js",
+    "db:reset-remote": "node scripts/reset-postgres-for-migrate.js",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down"
   },
